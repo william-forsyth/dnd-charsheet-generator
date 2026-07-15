@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, basename } from "node:path";
 import { PDFDocument, PDFName, PDFBool } from "pdf-lib";
 import { parseCharacter, buildSrd, derive } from "../public/calc.mjs";
-import { TEXT, ABILITY, SAVE, SKILL } from "./pdf-field-map.mjs";
+import { TEXT, ABILITY, SAVE, SKILL, SPELL_ROWS, INVENTORY_FIELD } from "./pdf-field-map.mjs";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const J = (f) => JSON.parse(readFileSync(join(dir, "data", f), "utf8"));
@@ -70,6 +70,11 @@ for (const [sk, f] of Object.entries(SKILL)) {
   set(f, s.text);
   if (s.prof) checkProfLeftOf(f);
 }
+
+// --- page 2: spell names (one per row, truncated to available rows) and equipment
+// (one multiline box, all items joined by newline — see pdf-field-map.mjs) ---
+(ch.spells || []).slice(0, SPELL_ROWS.length).forEach((s, i) => set(SPELL_ROWS[i], s.name || s));
+set(INVENTORY_FIELD, (ch.equipment || []).join("\n"));
 
 // pair a value field with the proficiency checkbox immediately to its left (same row)
 function checkProfLeftOf(fieldName) {

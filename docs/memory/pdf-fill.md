@@ -60,8 +60,17 @@ combined strings (`"Soldier  ·  Fighter"`), not separate fields.
 
 ## Not done
 
-Page 2 (spellcasting, inventory rows) — the character file doesn't hold that structured data
-yet. Add the mapping when it does.
+Page 2 spell-name rows and the equipment box ARE now mapped and filled:
+- `SPELL_ROWS` in `pdf-field-map.mjs` — 30 "Name" column fields in the CANTRIPS & PREPARED
+  SPELLS table, filled from `ch.spells` (name only, truncated past 30).
+- `INVENTORY_FIELD` in `pdf-field-map.mjs` — the EQUIPMENT box is a single multiline text
+  field on this template (not per-line rows like the spell table), filled from
+  `ch.equipment.join("\n")` — nothing is truncated, it's free text.
+
+Still unmapped on page 2 (no structured character data for these yet, so nothing to fill):
+spellcasting ability/modifier/save DC/attack bonus, spell slots (total/expended), the spell
+table's Level/Casting Time/Range/Concentration-Ritual-Material/Notes columns, Magic Item
+Attunement lines, coins (CP/SP/EP/GP/PP), Appearance/Backstory/Languages boxes.
 
 ## Verify
 
