@@ -4,14 +4,17 @@
 // Group characters by campaign, alphabetical (case-insensitive), "Unassigned" always last.
 // Within a group, input order is preserved (the API already returns name-sorted lists).
 export function groupByCampaign(list) {
-  const groups = new Map();
+  const groups = new Map(); // lowercased key -> { name: <first-seen casing>, items: [] }
   for (const c of list) {
-    const key = c.campaign || "Unassigned";
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(c);
+    const name = c.campaign || "Unassigned";
+    const key = name.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { name, items: [] });
+    groups.get(key).items.push(c);
   }
-  const names = [...groups.keys()].filter((n) => n !== "Unassigned")
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  if (groups.has("Unassigned")) names.push("Unassigned");
-  return names.map((name) => [name, groups.get(name)]);
+  const entries = [...groups.values()];
+  const names = entries.filter((g) => g.name !== "Unassigned")
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  const unassigned = entries.find((g) => g.name === "Unassigned");
+  if (unassigned) names.push(unassigned);
+  return names.map((g) => [g.name, g.items]);
 }

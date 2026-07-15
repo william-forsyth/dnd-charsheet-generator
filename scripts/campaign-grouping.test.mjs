@@ -28,4 +28,14 @@ assert.deepEqual(groupByCampaign([]), []);
 // all-unassigned input still produces the single "Unassigned" bucket
 assert.deepEqual(groupByCampaign([{ slug: "x", name: "X" }]).map(([n]) => n), ["Unassigned"]);
 
+// case-collision: campaigns differing only by case land in one group, display uses
+// the first-seen casing
+const caseList = [
+  { slug: "e", name: "Elminster", campaign: "avernus" },
+  { slug: "f", name: "Frulam", campaign: "Avernus" },
+];
+const caseGroups = groupByCampaign(caseList);
+assert.deepEqual(caseGroups.map(([name]) => name), ["avernus"]);
+assert.deepEqual(caseGroups[0][1].map((c) => c.slug), ["e", "f"]);
+
 console.log("campaign-grouping: ok");

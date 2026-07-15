@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node server.js",
     "fetch-data": "node scripts/fetch-srd.mjs",
-    "test": "node scripts/calc.test.mjs",
+    "test": "node scripts/calc.test.mjs && node scripts/campaign-grouping.test.mjs",
     "validate": "node scripts/validate-character.mjs",
     "pdf-fields": "node scripts/pdf-fields.mjs",
     "fill": "node scripts/fill-pdf.mjs"

@@ -73,12 +73,12 @@ const server = createServer(async (req, res) => {
     const charFile = join(CHARS, slug + ".md");
     try {
       await execFileP(process.execPath, [join(ROOT, "scripts", "fill-pdf.mjs"), charFile]);
+      const pdf = await readFile(join(ROOT, "out", slug + ".pdf"));
+      res.writeHead(200, { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${slug}.pdf"` });
+      return res.end(pdf);
     } catch (err) {
       return send(res, 500, "PDF fill failed:\n" + (err.stderr || err.message));
     }
-    const pdf = await readFile(join(ROOT, "out", slug + ".pdf"));
-    res.writeHead(200, { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${slug}.pdf"` });
-    return res.end(pdf);
   }
 
   const apiMatch = path.match(/^\/api\/characters\/([^/]+)$/);
