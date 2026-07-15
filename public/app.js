@@ -4,12 +4,14 @@ import {
   derive, parseCharacter, serializeCharacter, mod,
   SKILL_ABILITY, ABILITIES,
 } from "./calc.mjs";
+import { groupByCampaign } from "./campaign.mjs";
 
 let srd = null;
 let current = null;      // character data object
 let currentBody = "";    // markdown body
 let currentSlug = null;
 let dirty = false;
+let campaignNames = []; // distinct campaign names seen in the roster (for the datalist)
 
 const $ = (id) => document.getElementById(id);
 const el = { editor: $("editor"), sheet: $("sheet"), roster: $("roster-list"),
@@ -25,7 +27,7 @@ const slugify = (s) => (s || "character").toLowerCase().replace(/[^a-z0-9]+/g, "
 
 function blankCharacter() {
   return {
-    name: "New Adventurer", class: "Fighter", subclass: null, level: 1,
+    name: "New Adventurer", campaign: "", class: "Fighter", subclass: null, level: 1,
     species: "Human", subspecies: null, background: "Soldier", alignment: "",
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     backgroundAsi: {}, originFeat: "", saveProficiencies: ["str", "con"],
@@ -40,16 +42,19 @@ function blankCharacter() {
 // ------------------------------------------------------------------ roster
 async function loadRoster() {
   const list = await (await fetch("/api/characters")).json();
-  el.roster.innerHTML = "";
-  for (const c of list) {
-    const b = document.createElement("button");
-    b.className = "roster-item" + (c.slug === currentSlug ? " active" : "");
-    b.type = "button";
-    b.innerHTML = `<div class="ri-name">${esc(c.name || c.slug)}</div>
-      <div class="ri-sub">${esc([("Lv " + (c.level || "?")), c.species, c.class].filter(Boolean).join(" · "))}</div>`;
-    b.onclick = () => selectCharacter(c.slug);
-    el.roster.appendChild(b);
-  }
+  const groups = groupByCampaign(list);
+  campaignNames = groups.map(([name]) => name).filter((n) => n !== "Unassigned");
+  el.roster.innerHTML = groups.map(([name, items]) => `
+    <details class="camp" open>
+      <summary>${esc(name)} <span class="camp-count">${items.length}</span></summary>
+      <div class="roster-group">${items.map((c) => `
+        <button type="button" class="roster-item${c.slug === currentSlug ? " active" : ""}" data-slug="${esc(c.slug)}">
+          <div class="ri-name">${esc(c.name || c.slug)}</div>
+          <div class="ri-sub">${esc([("Lv " + (c.level || "?")), c.species, c.class].filter(Boolean).join(" · "))}</div>
+        </button>`).join("")}</div>
+    </details>`).join("");
+  el.roster.querySelectorAll(".roster-item").forEach((b) =>
+    b.onclick = () => selectCharacter(b.dataset.slug));
 }
 
 async function selectCharacter(slug) {
@@ -62,19 +67,18 @@ async function selectCharacter(slug) {
   setDirty(false);
   renderEditor();
   renderSheet();
-  [...el.roster.children].forEach((c) => c.classList.remove("active"));
   markActive();
 }
 function markActive() {
-  [...el.roster.children].forEach((c) => {
-    const sub = c.querySelector(".ri-name")?.textContent;
-    c.classList.toggle("active", sub === current?.name);
-  });
+  el.roster.querySelectorAll(".roster-item").forEach((b) =>
+    b.classList.toggle("active", b.dataset.slug === currentSlug));
 }
 
 function newCharacter() {
   if (dirty && !confirm("Discard unsaved changes?")) return;
+  const inheritedCampaign = current?.campaign || "";
   current = blankCharacter();
+  current.campaign = inheritedCampaign;
   currentBody = "";
   currentSlug = null;
   setDirty(true);
@@ -134,6 +138,10 @@ function renderEditor() {
         <label class="field"><span>Species</span><select data-f="species">${opts(species, c.species)}</select></label>
         <label class="field"><span>Background</span><select data-f="background">${opts(backgrounds, c.background)}</select></label>
         <label class="field"><span>Origin Feat</span><select data-f="originFeat">${opts(feats, c.originFeat, "—")}</select></label>
+        <label class="field"><span>Campaign</span>
+          <input data-f="campaign" list="campaign-names" value="${esc(c.campaign || "")}" placeholder="Unassigned" />
+        </label>
+        <datalist id="campaign-names">${campaignNames.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
       </div>
     </fieldset>
 

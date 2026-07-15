@@ -52,7 +52,7 @@ const server = createServer(async (req, res) => {
       for (const f of files) {
         try {
           const { data } = parseCharacter(await readFile(join(CHARS, f), "utf8"));
-          list.push({ slug: f.replace(/\.md$/, ""), name: data.name, class: data.class, level: data.level, species: data.species });
+          list.push({ slug: f.replace(/\.md$/, ""), name: data.name, class: data.class, level: data.level, species: data.species, campaign: data.campaign });
         } catch { /* skip unparseable */ }
       }
       list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
