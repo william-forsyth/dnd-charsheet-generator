@@ -1,0 +1,4 @@
+node_modules/
+
+# generated filled PDFs (base template is 16MB)
+out/

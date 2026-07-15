@@ -9,11 +9,21 @@ npm run fetch-data                          # one-time: download SRD JSON into d
 npm run dev                                 # serve at http://127.0.0.1:8787 (PORT env overrides)
 npm test                                    # calc engine self-check (scripts/calc.test.mjs)
 npm run validate characters/<slug>.md       # validate one character against SRD data
+npm run fill characters/<slug>.md            # fill the official PDF -> out/<slug>.pdf (needs pdf-lib)
+npm run pdf-fields                           # dump PDF field coords + labeled overlay (map-building aid)
 ```
 
-Node 18+, zero runtime dependencies, no build step, no `npm install`. Tests are plain
+Node 18+, zero runtime dependencies for the served app, no build step. Tests are plain
 `node:assert` scripts run directly by node — there is no test framework; a single check is
 just another `assert` line in `scripts/calc.test.mjs`.
+
+**PDF fill (`npm run fill`) is the exception to zero-dep:** it needs `pdf-lib`, a
+`devDependency` used only by the CLI scripts (`scripts/fill-pdf.mjs`, `scripts/pdf-fields.mjs`) —
+run `npm install` once. The browser app and `server.js` never import it, so the served app
+stays dependency-free. It fills `templates/2024-dnd-character-sheet-fillable.pdf` (a real
+AcroForm; the fields have opaque auto-generated names mapped in `scripts/pdf-field-map.mjs`).
+Proficiency checkboxes are paired to their save/skill value field by position, not by name.
+Output lands in `out/` (gitignored — the base template is 16 MB).
 
 ## Core invariant
 

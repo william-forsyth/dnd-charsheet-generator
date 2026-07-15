@@ -1,0 +1,72 @@
+# PDF fill — programmatically filling the official 2024 sheet
+
+_Added 2026-07-15._
+
+## What this is
+
+`npm run fill characters/<slug>.md` writes `out/<slug>.pdf`: the official 2024 D&D
+character sheet, filled with the character's derived numbers. Same `derive()` engine that
+drives the app, so the PDF and the web sheet always agree (no hallucinated values).
+
+## Why it exists
+
+The HTML sheet printed badly. Filling the real WotC PDF sidesteps print CSS entirely and
+produces an authentic-looking sheet.
+
+## The two template PDFs (know the difference)
+
+- `templates/2024-character-sheet-static.pdf` (8 MB) — **image-only, NOT fillable.** No
+  AcroForm, no fields. 2591 image refs. Do not try to fill it.
+- `templates/2024-dnd-character-sheet-fillable.pdf` (16 MB) — **real AcroForm, 400 fields**
+  (249 text + 151 checkboxes) inside 49 compressed object streams. This is the one we fill.
+
+## The catch: opaque field names
+
+Every field has an auto-generated name (`text_100zmbl`, `checkbox_119phvx`) — no semantics.
+The name→meaning mapping was built **by position on the page**, and lives in
+`scripts/pdf-field-map.mjs`. If a value lands in the wrong box, fix the entry there.
+
+Proficiency checkboxes are **NOT** in the map — `fill-pdf.mjs` pairs each save/skill value
+field with the checkbox immediately to its left (~12pt, same row) by geometry. Verified: that
+pairing is unambiguous on this sheet.
+
+Header quirk: this sheet uses **one wide field** for the "Background / Class" row
+(`text_2qgox`) and one for "Species / Subclass" (`text_3bfkv`) — so those are filled as
+combined strings (`"Soldier  ·  Fighter"`), not separate fields.
+
+## Files
+
+- `scripts/fill-pdf.mjs` — the filler. Loads char via `parseCharacter` + `derive` (same
+  pattern as `validate-character.mjs`), sets fields, sets `NeedAppearances`, writes `out/`.
+- `scripts/pdf-field-map.mjs` — opaque name → meaning (TEXT, ABILITY, SAVE, SKILL). ~45 fields.
+- `scripts/pdf-fields.mjs` — `npm run pdf-fields`: dumps `out/fields.json` (name/type/page/rect)
+  and `out/fields-labeled.pdf` (each field's name stamped at its box). **Use this to map new
+  fields**: open the labeled PDF, see which opaque name sits in which box.
+
+## Dependency note
+
+`pdf-lib` is a **devDependency** — used only by these CLI scripts. The browser app and
+`server.js` never import it, so the served app stays zero-runtime-dependency. Run
+`npm install` once. `out/` and `node_modules/` are gitignored (base template is 16 MB).
+
+## How to build the map for new fields (e.g. page 2 spells/inventory)
+
+1. `npm run pdf-fields` → open `out/fields-labeled.pdf`.
+2. To render pages to PNG for eyeballing: `pip install pymupdf` then
+   `python -c "import pymupdf; [pymupdf.open('out/fields-labeled.pdf')[i].get_pixmap(dpi=150).save(f'out/p{i}.png') for i in range(2)]"`.
+   (PyMuPDF is a throwaway rendering aid, not a project dep — uninstall after.)
+3. Read the opaque names off the render, add entries to `pdf-field-map.mjs`, extend
+   `fill-pdf.mjs` to set them from `derive()`/`ch`.
+
+## Not done
+
+Page 2 (spellcasting, inventory rows) — the character file doesn't hold that structured data
+yet. Add the mapping when it does.
+
+## Verify
+
+`npm run fill characters/example-thorin.md`, open `out/example-thorin.pdf`. Confirmed for
+Thorin (L3 Fighter/Champion, Dwarf, Soldier): name, class/background/species/subclass, level,
+AC 18, HP 31/31, all 6 scores+mods, prof +2, init +1, speed 30, passive perception 13, every
+save/skill bonus, prof checkboxes (STR+CON saves, Athletics, Perception, Survival,
+Intimidation), and hit dice all correct.

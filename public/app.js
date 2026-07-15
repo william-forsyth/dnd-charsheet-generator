@@ -285,10 +285,12 @@ function renderSheet() {
       <span class="ll-val">${s.text}</span></div>`;
   }).join("");
 
-  const tiles = [
-    ["Armor Class", d.ac], ["Max HP", d.maxHp], ["Hit Dice", d.hitDice],
-    ["Initiative", d.initiativeText], ["Speed", (c.speed || 30) + " ft"], ["Passive Perc.", d.passivePerception],
-  ].map(([lab, val]) => `<div class="tile"><div class="t-lab">${lab}</div><div class="t-val">${val}</div></div>`).join("");
+  const tile = (lab, val) => `<div class="tile"><div class="t-lab">${lab}</div><div class="t-val">${val}</div></div>`;
+  const combatTiles = [["Armor Class", d.ac], ["Initiative", d.initiativeText], ["Speed", (c.speed || 30) + " ft"]]
+    .map(([l, v]) => tile(l, v)).join("");
+  const hpTiles = [["Max HP", d.maxHp], ["Current", "&nbsp;"], ["Temp", "&nbsp;"]]
+    .map(([l, v]) => tile(l, v)).join("");
+  const hitDiceTiles = tile("Hit Dice", d.hitDice);
 
   const attacks = (c.attacks || []).length ? `
     <table class="atk"><thead><tr><th>Attack</th><th>Atk</th><th>Damage</th><th>Mastery</th></tr></thead>
@@ -300,11 +302,9 @@ function renderSheet() {
     }).join("")}</tbody></table>` : `<p class="ll-ability">No attacks recorded.</p>`;
 
   const spellBlock = d.spell ? `
-    <div class="sh-block"><h3>Spellcasting · ${d.spell.ability.toUpperCase()}</h3>
-      <div class="tiles"><div class="tile"><div class="t-lab">Save DC</div><div class="t-val">${d.spell.saveDC}</div></div>
-      <div class="tile"><div class="t-lab">Atk Bonus</div><div class="t-val">${d.spell.attack}</div></div></div>
-      ${(c.spells || []).length ? `<div class="chips" style="margin-top:8px">${c.spells.map((s) => `<span class="chip">${esc(s.name || s)}</span>`).join("")}</div>` : ""}
-    </div>` : "";
+    <div class="sub-lab">Spellcasting · ${d.spell.ability.toUpperCase()}</div>
+    <div class="tiles">${tile("Save DC", d.spell.saveDC)}${tile("Atk Bonus", d.spell.attack)}</div>
+    ${(c.spells || []).length ? `<div class="chips" style="margin-top:8px">${c.spells.map((s) => `<span class="chip">${esc(s.name || s)}</span>`).join("")}</div>` : ""}` : "";
 
   const feats = (c.features || []).length ? `<div class="chips">${c.features.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</div>` : "";
   const equip = (c.equipment || []).length ? `<div class="prose"><ul>${c.equipment.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>` : "";
@@ -314,44 +314,47 @@ function renderSheet() {
   const rp = [["Personality", c.personality], ["Ideals", c.ideals], ["Bonds", c.bonds], ["Flaws", c.flaws]]
     .filter(([, v]) => v).map(([k, v]) => `<div class="rp"><b>${k}</b>${esc(v)}</div>`).join("");
 
-  const deathSaves = `<div class="sh-block"><h3>Death Saves</h3>
-    <div class="line-list"><div class="ll"><span class="ll-name">Successes</span><span>○ ○ ○</span></div>
-    <div class="ll"><span class="ll-name">Failures</span><span>○ ○ ○</span></div></div></div>`;
+  const deathSaves = `<div class="death">
+    <div class="ll"><span class="ll-name">Successes</span><span class="pips">○ ○ ○</span></div>
+    <div class="ll"><span class="ll-name">Failures</span><span class="pips">○ ○ ○</span></div></div>`;
 
-  const notes = currentBody.trim() ? `<div class="sh-block full"><h3>Backstory &amp; Notes</h3><div class="prose">${md(currentBody)}</div></div>` : "";
+  const notes = currentBody.trim() ? `<section class="box full"><h3>Backstory &amp; Notes</h3><div class="prose">${md(currentBody)}</div></section>` : "";
+
+  const meta = (lab, val) => `<div class="hf"><span>${lab}</span><b>${val || "—"}</b></div>`;
 
   el.sheet.innerHTML = `<article class="sheet">
     <header class="sh-head">
-      <div class="sh-name">${esc(c.name || "Unnamed")}</div>
-      <div class="sh-meta">
-        <div><strong>${esc(c.class)}${c.subclass ? " · " + esc(c.subclass) : ""}</strong> · Level ${d.level}</div>
-        <div>${esc(c.species || "")}${c.background ? " · " + esc(c.background) : ""}</div>
-        <div>${esc(c.alignment || "")} · Prof +${d.profBonus}${c.originFeat ? " · Feat: " + esc(c.originFeat) : ""}</div>
+      <div class="sh-name-box"><span>Character Name</span><div class="sh-name">${esc(c.name || "Unnamed")}</div></div>
+      <div class="sh-headfields">
+        ${meta("Class &amp; Level", esc(c.class) + (c.subclass ? " (" + esc(c.subclass) + ")" : "") + " · " + d.level)}
+        ${meta("Background", esc(c.background || ""))}
+        ${meta("Species", esc(c.species || ""))}
+        ${meta("Alignment", esc(c.alignment || ""))}
+        ${meta("Prof. Bonus", "+" + d.profBonus)}
+        ${meta("Origin Feat", esc(c.originFeat || ""))}
       </div>
     </header>
 
     <div class="sh-grid">
-      <div>
-        <div class="sh-block"><h3>Ability Scores</h3><div class="abilities">${stones}</div></div>
-        <div class="sh-block"><h3>Saving Throws</h3><div class="line-list">${saves}</div></div>
+      <div class="sh-col">
+        <section class="box"><h3>Ability Scores</h3><div class="abilities">${stones}</div></section>
+        <section class="box"><h3>Saving Throws</h3><div class="line-list">${saves}</div></section>
+        <section class="box"><h3>Skills</h3><div class="line-list">${skills}</div></section>
+        <section class="box pp"><h3>Passive Perception</h3><div class="pp-val">${d.passivePerception}</div></section>
       </div>
-      <div>
-        <div class="sh-block"><h3>Skills</h3><div class="line-list">${skills}</div></div>
+      <div class="sh-col">
+        <section class="box"><h3>Defenses</h3><div class="tiles">${combatTiles}</div></section>
+        <section class="box"><h3>Hit Points</h3><div class="tiles">${hpTiles}</div></section>
+        <section class="box"><h3>Hit Dice &amp; Death Saves</h3><div class="tiles">${hitDiceTiles}</div>${deathSaves}</section>
+        <section class="box"><h3>Attacks &amp; Spellcasting</h3>${attacks}${spellBlock}</section>
+        <section class="box"><h3>Equipment</h3>${equip}${coinLine}</section>
       </div>
-      <div>
-        <div class="sh-block"><h3>Combat</h3><div class="tiles">${tiles}</div></div>
-        <div class="sh-block"><h3>Attacks</h3>${attacks}</div>
-        ${spellBlock}
-        ${deathSaves}
+      <div class="sh-col">
+        ${rp ? `<section class="box"><h3>Roleplay</h3><div class="rp-grid">${rp}</div></section>` : ""}
+        ${feats ? `<section class="box"><h3>Features &amp; Traits</h3>${feats}</section>` : ""}
       </div>
     </div>
 
-    <div class="sh-grid" style="grid-template-columns:1fr 1fr">
-      ${feats ? `<div class="sh-block"><h3>Features &amp; Traits</h3>${feats}</div>` : ""}
-      <div class="sh-block"><h3>Equipment</h3>${equip}${coinLine}</div>
-    </div>
-
-    ${rp ? `<div class="sh-block full"><h3>Roleplay</h3><div class="rp-grid">${rp}</div></div>` : ""}
     ${notes}
   </article>`;
 }
