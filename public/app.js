@@ -395,12 +395,13 @@ async function save() {
   if (!res.ok) {
     el.saveState.textContent = res.status === 409 ? `Name already taken (${slug}) — rename first` : "Save failed";
     el.saveState.className = "save-state err";
-    return;
+    return false;
   }
   currentSlug = slug;
   setDirty(false);
   await loadRoster();
   markActive();
+  return true;
 }
 
 async function del() {
@@ -422,7 +423,10 @@ async function init() {
   $("new-btn").onclick = newCharacter;
   $("save-btn").onclick = save;
   $("delete-btn").onclick = del;
-  $("print-btn").onclick = () => window.print();
+  $("print-btn").onclick = async () => {
+    if (!(await save())) return;
+    window.open(`/api/characters/${currentSlug}/pdf`, "_blank");
+  };
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   await loadRoster();
   const first = el.roster.querySelector(".roster-item");

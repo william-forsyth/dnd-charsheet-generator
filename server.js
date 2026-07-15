@@ -3,9 +3,13 @@
 // Run: node server.js   ->   http://127.0.0.1:8787
 import { createServer } from "node:http";
 import { readFile, readdir, writeFile, unlink, access } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname, sep } from "node:path";
 import { parseCharacter } from "./public/calc.mjs";
+
+const execFileP = promisify(execFile);
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const CHARS = join(ROOT, "characters");
@@ -60,6 +64,21 @@ const server = createServer(async (req, res) => {
     } catch {
       return send(res, 200, "[]", "application/json");
     }
+  }
+
+  const pdfMatch = path.match(/^\/api\/characters\/([^/]+)\/pdf$/);
+  if (pdfMatch && req.method === "GET") {
+    const slug = safeSlug(pdfMatch[1]);
+    if (!slug) return send(res, 400, "Bad slug");
+    const charFile = join(CHARS, slug + ".md");
+    try {
+      await execFileP(process.execPath, [join(ROOT, "scripts", "fill-pdf.mjs"), charFile]);
+    } catch (err) {
+      return send(res, 500, "PDF fill failed:\n" + (err.stderr || err.message));
+    }
+    const pdf = await readFile(join(ROOT, "out", slug + ".pdf"));
+    res.writeHead(200, { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${slug}.pdf"` });
+    return res.end(pdf);
   }
 
   const apiMatch = path.match(/^\/api\/characters\/([^/]+)$/);
