@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grimoire — D&D 2024 Character Sheets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Roster -->
+    <aside class="roster" aria-label="Character roster">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✶</span>
+        <div>
+          <h1>Grimoire</h1>
+          <p>2024 character sheets</p>
+        </div>
+      </div>
+      <button id="new-btn" class="btn btn-accent" type="button">＋ New character</button>
+      <nav id="roster-list" class="roster-list" aria-label="Saved characters"></nav>
+      <footer class="roster-foot">
+        <p>Files live in <code>characters/</code>. Ask Claude to build one, or edit here.</p>
+      </footer>
+    </aside>
+
+    <!-- Workspace -->
+    <main class="workspace">
+      <header class="toolbar">
+        <div class="toolbar-title">
+          <span id="tb-name">No character selected</span>
+          <small id="tb-sub"></small>
+        </div>
+        <div class="toolbar-actions">
+          <span id="save-state" class="save-state" role="status"></span>
+          <button id="print-btn" class="btn" type="button">Print</button>
+          <button id="delete-btn" class="btn btn-ghost" type="button">Delete</button>
+          <button id="save-btn" class="btn btn-accent" type="button">Save</button>
+        </div>
+      </header>
+
+      <div class="split">
+        <form id="editor" class="editor" autocomplete="off" hidden></form>
+        <div id="sheet" class="sheet-wrap">
+          <div class="empty-state">
+            <span aria-hidden="true">✦</span>
+            <p>Select a character, or create a new one to begin.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

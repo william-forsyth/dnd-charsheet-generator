@@ -1,0 +1,16 @@
+{
+  "name": "grimoire-charsheet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local D&D 2024 character sheet generator — build, manage, and print sheets from .md files.",
+  "scripts": {
+    "dev": "node server.js",
+    "fetch-data": "node scripts/fetch-srd.mjs",
+    "test": "node scripts/calc.test.mjs",
+    "validate": "node scripts/validate-character.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
