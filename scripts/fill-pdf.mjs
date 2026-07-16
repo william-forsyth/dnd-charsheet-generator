@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, basename } from "node:path";
 import { PDFDocument, PDFName, PDFBool } from "pdf-lib";
 import { parseCharacter, buildSrd, derive } from "../public/calc.mjs";
-import { TEXT, ABILITY, SAVE, SKILL } from "./pdf-field-map.mjs";
+import { TEXT, ABILITY, SAVE, SKILL, SPELL_ROWS, INVENTORY_FIELD } from "./pdf-field-map.mjs";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const J = (f) => JSON.parse(readFileSync(join(dir, "data", f), "utf8"));
@@ -32,6 +32,21 @@ const set = (fieldName, value) => {
 const check = (fieldName) => {
   try { form.getCheckBox(fieldName).check(); }
   catch (e) { console.warn(`  ! checkbox ${fieldName}: ${e.message}`); }
+};
+// Page-2 fields (spell rows, equipment box) default to auto-size (/Helv 0 Tf) at BOTH
+// the field level and each widget's own DA. Under NeedAppearances that renders
+// inconsistently (confirmed ~22-28pt, clipped/overflowing). pdf-lib's setFontSize()
+// only rewrites the field-level DA; the widget-level "0 Tf" override still wins during
+// appearance generation, so auto-size sneaks back in. Pin the same size on the widget
+// DA too so it actually sticks.
+const PAGE2_FONT_SIZE = 9;
+const pinSize = (fieldName, size) => {
+  try {
+    const field = form.getTextField(fieldName);
+    field.setFontSize(size);
+    const da = field.acroField.getDefaultAppearance();
+    for (const w of field.acroField.getWidgets()) w.setDefaultAppearance(da);
+  } catch (e) { console.warn(`  ! font size ${fieldName}: ${e.message}`); }
 };
 
 // --- identity + top-line values ---
@@ -70,6 +85,15 @@ for (const [sk, f] of Object.entries(SKILL)) {
   set(f, s.text);
   if (s.prof) checkProfLeftOf(f);
 }
+
+// --- page 2: spell names (one per row, truncated to available rows) and equipment
+// (one multiline box, all items joined by newline — see pdf-field-map.mjs) ---
+(ch.spells || []).slice(0, SPELL_ROWS.length).forEach((s, i) => {
+  pinSize(SPELL_ROWS[i], PAGE2_FONT_SIZE);
+  set(SPELL_ROWS[i], s.name || s);
+});
+pinSize(INVENTORY_FIELD, PAGE2_FONT_SIZE);
+set(INVENTORY_FIELD, (ch.equipment || []).join("\n"));
 
 // pair a value field with the proficiency checkbox immediately to its left (same row)
 function checkProfLeftOf(fieldName) {

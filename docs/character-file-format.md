@@ -57,6 +57,7 @@ background, armor names, skill/ability keys) are validated by
 | `currency` | object | `{ cp, sp, ep, gp, pp }`. |
 | `personality`, `ideals`, `bonds`, `flaws` | string | Roleplay prompts. |
 | `features` | string[] | Species traits, class/subclass features, feats — display text. |
+| `campaign` | string | Groups the character under a campaign folder in the app sidebar. Free text; empty = Unassigned. |
 
 ### Ability keys
 `str`, `dex`, `con`, `int`, `wis`, `cha`

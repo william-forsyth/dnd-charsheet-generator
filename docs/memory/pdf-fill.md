@@ -60,8 +60,17 @@ combined strings (`"Soldier  ·  Fighter"`), not separate fields.
 
 ## Not done
 
-Page 2 (spellcasting, inventory rows) — the character file doesn't hold that structured data
-yet. Add the mapping when it does.
+Page 2 spell-name rows and the equipment box ARE now mapped and filled:
+- `SPELL_ROWS` in `pdf-field-map.mjs` — 30 "Name" column fields in the CANTRIPS & PREPARED
+  SPELLS table, filled from `ch.spells` (name only, truncated past 30).
+- `INVENTORY_FIELD` in `pdf-field-map.mjs` — the EQUIPMENT box is a single multiline text
+  field on this template (not per-line rows like the spell table), filled from
+  `ch.equipment.join("\n")` — nothing is truncated, it's free text.
+
+Still unmapped on page 2 (no structured character data for these yet, so nothing to fill):
+spellcasting ability/modifier/save DC/attack bonus, spell slots (total/expended), the spell
+table's Level/Casting Time/Range/Concentration-Ritual-Material/Notes columns, Magic Item
+Attunement lines, coins (CP/SP/EP/GP/PP), Appearance/Backstory/Languages boxes.
 
 ## Verify
 
@@ -70,3 +79,20 @@ Thorin (L3 Fighter/Champion, Dwarf, Soldier): name, class/background/species/sub
 AC 18, HP 31/31, all 6 scores+mods, prof +2, init +1, speed 30, passive perception 13, every
 save/skill bonus, prof checkboxes (STR+CON saves, Athletics, Perception, Survival,
 Intimidation), and hit dice all correct.
+
+**Page 2 (spell rows + equipment box):** rendered to PNG via PyMuPDF
+(`doc[1].get_pixmap(dpi=150)`) and read directly, for two characters:
+- Thorin (no spells; 6-item equipment list) — equipment box shows all 6 lines
+  (Chain Mail, Shield, Longsword, Handaxe x2, Explorer's Pack, Dungeoneer's Pack), legible,
+  well within the box.
+- A throwaway L5 Wizard with 18 spells and a 15-item equipment list (including one long,
+  wrapping item name) — all 18 spell names land in the correct top-to-bottom rows of the
+  CANTRIPS & PREPARED SPELLS table in input order, and all 15 equipment lines fit inside the
+  box without clipping.
+
+Both render at a fixed 9pt (`PAGE2_FONT_SIZE` in `fill-pdf.mjs`), confirmed legible in both
+cases. Root cause of the earlier ~22-28pt/clipped auto-size bug: these fields carry an
+auto-size DA (`/Helv 0 Tf`) at **both** the field level and each widget's own DA;
+`PDFTextField.setFontSize()` only rewrites the field-level DA, so the widget-level "0 Tf"
+override was still winning during appearance generation. Fix pins the same DA string onto
+the widget too (see `pinSize` in `fill-pdf.mjs`).

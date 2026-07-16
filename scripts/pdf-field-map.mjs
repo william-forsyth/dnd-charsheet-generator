@@ -50,3 +50,21 @@ export const SKILL = {
   deception: "text_74rkfi", intimidation: "text_75pauh",
   performance: "text_76vfsc", persuasion: "text_77nads",
 };
+
+// Page 2 (index 1) "CANTRIPS & PREPARED SPELLS" table, Name column, top-to-bottom.
+// Mapped by rendering out/fields-labeled.pdf page 2 to PNG and reading the stamped
+// opaque names in the Name column (x=41, w=110 in out/fields.json); 30 rows on the
+// template, so lists longer than that are truncated in fill-pdf.mjs.
+export const SPELL_ROWS = [
+  "text_306noh", "text_307kiz", "text_308oany", "text_309vlmr", "text_310iatm",
+  "text_311eska", "text_312trhs", "text_313jros", "text_314gyue", "text_315plkl",
+  "text_316ndrn", "text_317gkbw", "text_318ogf", "text_319huqd", "text_320kzak",
+  "text_321ucnv", "text_322wcdj", "text_323kmpj", "text_324jzvi", "text_325xpvz",
+  "text_326ydhp", "text_327kpws", "text_328uom", "text_329yurm", "text_330jyte",
+  "text_331jfme", "text_332xoqp", "text_333ekrb", "text_334zias", "text_335znlw",
+];
+
+// Page 2 "EQUIPMENT" box: unlike the spell table, this is ONE multiline text field
+// (confirmed via out/fields.json — only one field, isMultiline() true, inside that
+// box), not per-line rows. fill-pdf.mjs joins ch.equipment with newlines into it.
+export const INVENTORY_FIELD = "textarea_260nudr";
