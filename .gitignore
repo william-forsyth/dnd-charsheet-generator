@@ -2,3 +2,9 @@ node_modules/
 
 # generated filled PDFs (base template is 16MB)
 out/
+
+# full 5.5e SRD (base template is 1.5GB)
+docs/SRD_CC_v5.2.1.pdf
+
+# agent session scratch
+.superpowers/

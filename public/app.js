@@ -35,7 +35,8 @@ function blankCharacter() {
     acOverride: null, speed: 30, bonusHpPerLevel: 0, maxHpOverride: null,
     spellcastingAbility: null, attacks: [], spells: [], equipment: [],
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
-    personality: "", ideals: "", bonds: "", flaws: "", features: [],
+    personality: "", ideals: "", bonds: "", flaws: "",
+    classFeatures: [], speciesTraits: [], feats: [], languages: ["Common"],
   };
 }
 
@@ -174,8 +175,10 @@ function renderEditor() {
       <button type="button" class="mini-btn" id="add-attack">＋ Add attack</button>
     </fieldset>
 
-    <fieldset class="fs"><legend>Features &amp; Traits</legend>
-      <label class="field"><span>One per line</span><textarea data-f="features" rows="5">${esc((c.features || []).join("\n"))}</textarea></label>
+    <fieldset class="fs"><legend>Class Features, Species Traits &amp; Feats</legend>
+      <label class="field"><span>Class Features (one per line)</span><textarea data-f="classFeatures" rows="4">${esc((c.classFeatures || []).join("\n"))}</textarea></label>
+      <label class="field"><span>Species Traits (one per line)</span><textarea data-f="speciesTraits" rows="4">${esc((c.speciesTraits || []).join("\n"))}</textarea></label>
+      <label class="field"><span>Feats (one per line)</span><textarea data-f="feats" rows="2">${esc((c.feats || []).join("\n"))}</textarea></label>
     </fieldset>
 
     <fieldset class="fs"><legend>Spells</legend>
@@ -187,6 +190,10 @@ function renderEditor() {
       <div class="grid c6" style="margin-top:10px">
         ${["cp", "sp", "ep", "gp", "pp"].map((k) => `<label class="field abil"><span>${k}</span><input type="number" data-coin="${k}" value="${c.currency?.[k] ?? 0}" /></label>`).join("")}
       </div>
+    </fieldset>
+
+    <fieldset class="fs"><legend>Languages</legend>
+      <label class="field"><span>One per line</span><textarea data-f="languages" rows="2">${esc((c.languages || []).join("\n"))}</textarea></label>
     </fieldset>
 
     <fieldset class="fs"><legend>Roleplay</legend>
@@ -241,7 +248,7 @@ function readForm() {
     else if (f === "shield") current[f] = v === "Yes";
     else if (f === "armor") current[f] = v || null;
     else if (f === "spellcastingAbility") current[f] = v || null;
-    else if (f === "features" || f === "equipment") current[f] = v.split("\n").map((s) => s.trim()).filter(Boolean);
+    else if (["classFeatures", "speciesTraits", "feats", "equipment", "languages"].includes(f)) current[f] = v.split("\n").map((s) => s.trim()).filter(Boolean);
     else if (f === "spells") current[f] = v.split("\n").map((s) => s.trim()).filter(Boolean).map((name) => ({ name }));
     else if (f === "subclass" || f === "originFeat") current[f] = v || null;
     else current[f] = v;
@@ -266,8 +273,6 @@ function onEdit() {
 }
 
 // ------------------------------------------------------------------ sheet
-const sgn = (n) => (n >= 0 ? "+" + n : "" + n);
-
 function renderSheet() {
   const c = current, d = derive(c, srd);
   el.tbName.textContent = c.name || "Untitled";
@@ -300,21 +305,18 @@ function renderSheet() {
     .map(([l, v]) => tile(l, v)).join("");
   const hitDiceTiles = tile("Hit Dice", d.hitDice);
 
-  const attacks = (c.attacks || []).length ? `
+  const attacks = d.attacks.length ? `
     <table class="atk"><thead><tr><th>Attack</th><th>Atk</th><th>Damage</th><th>Mastery</th></tr></thead>
-    <tbody>${c.attacks.map((a) => {
-      const bonus = mod(c.abilities[a.ability] ?? 10) + (a.proficient ? d.profBonus : 0);
-      const dmgMod = mod(c.abilities[a.ability] ?? 10);
-      return `<tr><td class="a-name">${esc(a.name)}</td><td>${sgn(bonus)}</td>
-        <td>${esc(a.damage)}${dmgMod ? " " + sgn(dmgMod) : ""}</td><td>${esc(a.mastery || "—")}</td></tr>`;
-    }).join("")}</tbody></table>` : `<p class="ll-ability">No attacks recorded.</p>`;
+    <tbody>${d.attacks.map((a) => `<tr><td class="a-name">${esc(a.name)}</td><td>${a.bonusText}</td>
+        <td>${esc(a.damageText)}</td><td>${esc(a.mastery || "—")}</td></tr>`).join("")}</tbody></table>` : `<p class="ll-ability">No attacks recorded.</p>`;
 
   const spellBlock = d.spell ? `
     <div class="sub-lab">Spellcasting · ${d.spell.ability.toUpperCase()}</div>
     <div class="tiles">${tile("Save DC", d.spell.saveDC)}${tile("Atk Bonus", d.spell.attack)}</div>
     ${(c.spells || []).length ? `<div class="chips" style="margin-top:8px">${c.spells.map((s) => `<span class="chip">${esc(s.name || s)}</span>`).join("")}</div>` : ""}` : "";
 
-  const feats = (c.features || []).length ? `<div class="chips">${c.features.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</div>` : "";
+  const chipBox = (label, arr) => (arr || []).length
+    ? `<section class="box"><h3>${label}</h3><div class="chips">${arr.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</div></section>` : "";
   const equip = (c.equipment || []).length ? `<div class="prose"><ul>${c.equipment.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>` : "";
   const coin = c.currency || {};
   const coinLine = `<div class="currency">${["pp", "gp", "ep", "sp", "cp"].map((k) => `<span><b>${coin[k] || 0}</b> ${k}</span>`).join("")}</div>`;
@@ -359,7 +361,10 @@ function renderSheet() {
       </div>
       <div class="sh-col">
         ${rp ? `<section class="box"><h3>Roleplay</h3><div class="rp-grid">${rp}</div></section>` : ""}
-        ${feats ? `<section class="box"><h3>Features &amp; Traits</h3>${feats}</section>` : ""}
+        ${chipBox("Class Features", c.classFeatures)}
+        ${chipBox("Species Traits", c.speciesTraits)}
+        ${chipBox("Feats", c.feats)}
+        ${chipBox("Languages", c.languages)}
       </div>
     </div>
 

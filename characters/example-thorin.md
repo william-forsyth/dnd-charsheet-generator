@@ -32,16 +32,22 @@
   "ideals": "The clan endures. I protect those who cannot protect themselves.",
   "bonds": "My old regiment fell at the Blackreach ambush. I carry their standard.",
   "flaws": "I trust stone and steel more readily than people.",
-  "features": [
+  "classFeatures": [
     "Fighting Style: Defense",
     "Second Wind",
     "Action Surge",
-    "Improved Critical (Champion)",
+    "Improved Critical (Champion)"
+  ],
+  "speciesTraits": [
     "Darkvision (120 ft.)",
     "Dwarven Resilience (advantage vs. poison, resist poison damage)",
     "Dwarven Toughness (+1 HP per level)",
     "Stonecunning"
-  ]
+  ],
+  "feats": [
+    "Savage Attacker (once per turn, reroll a hit's weapon damage dice and take either result)"
+  ],
+  "languages": ["Common", "Dwarvish", "Giant"]
 }
 ---
 

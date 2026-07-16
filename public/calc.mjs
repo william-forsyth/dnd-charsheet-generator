@@ -62,8 +62,63 @@ export function buildSrd(raw) {
     feats: byName(raw.feats),
     armor: byName((raw.equipment || []).filter((e) => e.armor_class)),
     weapons: byName((raw.equipment || []).filter((e) => e.damage)),
+    spells: byName(raw.spells),
   };
 }
+
+// spellSummary: an SRD spell entry -> the strings the PDF's spell-table row shows.
+// Everything here is read from the vendored spell data or composed from it — the Notes
+// column is a formula over dc/damage/heal/area/concentration, never authored text.
+// `level` is the character's level (picks the cantrip damage tier), `spellMod` the
+// spellcasting modifier (substituted into the SRD's literal "MOD" in heal strings).
+export function spellSummary(spell, { level = 1, spellMod = 0 } = {}) {
+  if (!spell) return null;
+
+  const dmg = spell.damage;
+  // Cantrips scale by character level, leveled spells by the slot used (= their own level).
+  const byCharLevel = dmg?.damage_at_character_level;
+  const dice = byCharLevel
+    ? byCharLevel[Object.keys(byCharLevel).map(Number).filter((k) => k <= level).sort((a, b) => b - a)[0]]
+    : dmg?.damage_at_slot_level?.[Math.max(spell.level, 1)];
+  const heal = spell.heal_at_slot_level?.[Math.max(spell.level, 1)];
+  const aoe = spell.area_of_effect;
+
+  // The SRD writes the caster's modifier as a literal "MOD" in both damage and heal
+  // strings (e.g. Spiritual Weapon "1d8 + MOD", Cure Wounds "1d8 + MOD").
+  const resolveMod = (s) => s.replace(/\s*\+\s*MOD/, sign(spellMod));
+
+  // Most useful first: the Notes column only fits ~24 characters, so parts that don't
+  // fit are dropped whole rather than clipped into a meaningless fragment.
+  const parts = [
+    dice && [resolveMod(dice), dmg.damage_type?.name.toLowerCase()].filter(Boolean).join(" "),
+    heal && `heals ${resolveMod(heal)}`,
+    spell.dc && `${spell.dc.dc_type.name} save`,
+    aoe && `${aoe.size}-ft ${aoe.type}`,
+    spell.concentration && "Conc",
+  ].filter(Boolean);
+
+  let notes = "";
+  for (const p of parts) {
+    const next = notes ? `${notes}, ${p}` : p;
+    if (next.length <= NOTES_MAX_CHARS) notes = next;
+  }
+
+  return {
+    level: spell.level === 0 ? "C" : String(spell.level),
+    castingTime: CASTING_TIME_ABBR[spell.casting_time] ?? spell.casting_time,
+    range: (spell.range || "").replace(/\bfeet\b/, "ft"),
+    notes,
+    concentration: !!spell.concentration,
+    ritual: !!spell.ritual,
+    material: (spell.components || []).includes("M"),
+  };
+}
+
+// The Casting Time column is 31pt wide — "1 bonus action" does not fit at 9pt.
+const CASTING_TIME_ABBR = { "1 action": "A", "1 bonus action": "BA", "1 reaction": "R" };
+// Notes column is 92pt; 24 chars of 8pt Helvetica ≈ 88pt (measured). See NOTES_FONT_SIZE
+// in fill-pdf.mjs — the two must stay in step.
+const NOTES_MAX_CHARS = 24;
 
 // derive: given a character + indexed srd, return everything the sheet displays.
 // Mechanical numbers are looked up (hit die, armor) or computed here — never guessed.
@@ -106,8 +161,15 @@ export function derive(ch, srd) {
     spell = { ability: ch.spellcastingAbility, saveDC: 8 + pb + m, attack: sign(pb + m) };
   }
 
+  const attacks = (ch.attacks || []).map((a) => {
+    const abMod = mods[a.ability] ?? 0;
+    const bonus = abMod + (a.proficient ? pb : 0);
+    const damageText = a.damage ? a.damage + (abMod ? " " + sign(abMod) : "") : "";
+    return { ...a, bonus, bonusText: sign(bonus), damageText };
+  });
+
   return {
     level, profBonus: pb, mods, saves, skills, hitDie, maxHp, hitDice: `${level}d${hitDie}`,
-    ac, passivePerception, initiative, initiativeText: sign(initiative), spell, sign,
+    ac, passivePerception, initiative, initiativeText: sign(initiative), spell, attacks, sign,
   };
 }

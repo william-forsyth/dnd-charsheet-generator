@@ -56,7 +56,10 @@ background, armor names, skill/ability keys) are validated by
 | `equipment` | string[] | Free list of carried items. |
 | `currency` | object | `{ cp, sp, ep, gp, pp }`. |
 | `personality`, `ideals`, `bonds`, `flaws` | string | Roleplay prompts. |
-| `features` | string[] | Species traits, class/subclass features, feats — display text. |
+| `languages` | string[] | Languages spoken, e.g. `["Common", "Orc"]`. Free creative choice (Common + 2 more per the 2024 rules) — not derived from SRD data. |
+| `classFeatures` | string[] | Class/subclass features at the character's level — display text (from `data/classes.json` + subclass data). |
+| `speciesTraits` | string[] | Species traits (e.g. Darkvision, Dwarven Resilience) — display text (from `data/species.json`). |
+| `feats` | string[] | Feats held, including the background's 2024 Origin Feat — display text (from `data/feats.json`). |
 | `campaign` | string | Groups the character under a campaign folder in the app sidebar. Free text; empty = Unassigned. |
 
 ### Ability keys
@@ -75,7 +78,8 @@ background, armor names, skill/ability keys) are validated by
 ## What is computed vs. stored
 
 **Stored** (looked up from SRD data when building, then written into the file):
-final ability scores, save/skill proficiencies, armor, weapon damage, features.
+final ability scores, save/skill proficiencies, armor, weapon damage, classFeatures,
+speciesTraits, feats.
 
 **Computed by the tool at display time** (never stored, never hallucinated):
 ability modifiers, proficiency bonus, saving throw bonuses, skill bonuses,

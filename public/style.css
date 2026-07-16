@@ -25,6 +25,7 @@
 html, body { height: 100%; }
 body {
   margin: 0;
+  color-scheme: dark;
   font-family: var(--body);
   color: var(--parchment);
   background:
@@ -203,9 +204,11 @@ select { appearance: none; background-image:
 
 .sheet {
   --sh-line: #201b14; --sh-soft: #6a5f4c;
+  color-scheme: light;
   width: 100%; max-width: 900px; background: #f7f2e7; color: #201b14;
   border: 1.5px solid var(--sh-line); border-radius: 4px; box-shadow: var(--shadow);
   padding: 18px; font-family: var(--body);
+  align-self: flex-start;   /* Firefox: don't stretch to scroll-container height, else bg/border clips mid-content */
   animation: rise .5s ease both;
 }
 .sheet * { color: inherit; }

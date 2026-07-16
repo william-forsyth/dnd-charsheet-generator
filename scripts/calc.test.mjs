@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { mod, profBonus, maxHpFromDie, armorClass, buildSrd, derive } from "../public/calc.mjs";
+import { mod, profBonus, maxHpFromDie, armorClass, buildSrd, derive, spellSummary } from "../public/calc.mjs";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const J = (f) => JSON.parse(readFileSync(join(dir, "data", f), "utf8"));
@@ -37,6 +37,7 @@ const srd = buildSrd({
   backgrounds: J("backgrounds.json"),
   feats: J("feats.json"),
   equipment: J("equipment.json"),
+  spells: J("spells-2014.json"),
 });
 assert.ok(srd.classes["Fighter"], "Fighter present in vendored data");
 assert.equal(srd.classes["Fighter"].hit_die, 10);
@@ -48,6 +49,7 @@ const thorin = {
   skillProficiencies: ["athletics", "perception"],
   expertise: ["athletics"],
   armor: "Chain Mail", shield: true,
+  attacks: [{ name: "Longsword", ability: "str", proficient: true, damage: "1d8 slashing" }],
 };
 const d = derive(thorin, srd);
 assert.equal(d.profBonus, 2);
@@ -60,6 +62,8 @@ assert.equal(d.skills.athletics.text, "+7"); // str 3 + prof 2 + expertise 2
 assert.equal(d.skills.perception.text, "+3"); // wis 1 + prof 2
 assert.equal(d.passivePerception, 13); // 10 + 3
 assert.equal(d.initiativeText, "+1"); // dex mod
+assert.equal(d.attacks[0].bonusText, "+5"); // str 3 + prof 2
+assert.equal(d.attacks[0].damageText, "1d8 slashing +3"); // str mod appended
 
 // spellcaster DC: Wizard-like, INT 16 (+3), level 3 (pb +2) -> 8+2+3 = 13
 const mage = derive(
@@ -68,5 +72,34 @@ const mage = derive(
 );
 assert.equal(mage.spell.saveDC, 13);
 assert.equal(mage.spell.attack, "+5");
+
+// --- spellSummary: the PDF spell-table row, composed from vendored spell data ---
+const row = (name, opts) => spellSummary(srd.spells[name], opts);
+
+// cantrip: save + damage tier picked by character level
+const flame = row("Sacred Flame", { level: 1 });
+assert.deepEqual(
+  [flame.level, flame.castingTime, flame.range, flame.notes],
+  ["C", "A", "60 ft", "1d8 radiant, DEX save"]
+);
+assert.equal(row("Sacred Flame", { level: 11 }).notes, "3d8 radiant, DEX save"); // 11th tier
+// heal: SRD's literal "MOD" resolved to the caster's modifier
+assert.deepEqual(
+  [row("Cure Wounds", { spellMod: 3 }).level, row("Cure Wounds", { spellMod: 3 }).notes],
+  ["1", "heals 1d8+3"]
+);
+assert.equal(row("Healing Word", { spellMod: -1 }).castingTime, "BA");
+assert.equal(row("Healing Word", { spellMod: -1 }).notes, "heals 1d4-1");
+// the SRD's literal "MOD" appears in damage strings too, not just heals
+assert.equal(row("Spiritual Weapon", { spellMod: 3 }).notes, "1d8+3 force");
+// concentration + material component (no dice of its own)
+const bless = row("Bless");
+assert.deepEqual([bless.notes, bless.concentration, bless.material, bless.ritual], ["Conc", true, true, false]);
+// leveled damage comes from the slot level; the area doesn't fit, so it's dropped whole
+assert.equal(row("Fireball", { level: 5 }).notes, "8d6 fire, DEX save");
+assert.ok(row("Fireball", { level: 5 }).notes.length <= 24, "notes stay inside the column");
+// no dice, no save, no concentration -> nothing to say
+assert.equal(row("Thaumaturgy").notes, "");
+assert.equal(spellSummary(undefined), null, "unknown spell -> null, caller still prints the name");
 
 console.log("calc.test: all assertions passed ✓");
