@@ -11,10 +11,13 @@ export function groupByCampaign(list) {
     if (!groups.has(key)) groups.set(key, { name, items: [] });
     groups.get(key).items.push(c);
   }
-  const entries = [...groups.values()];
-  const names = entries.filter((g) => g.name !== "Unassigned")
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  const unassigned = entries.find((g) => g.name === "Unassigned");
-  if (unassigned) names.push(unassigned);
-  return names.map((g) => [g.name, g.items]);
+  // Sort by the lowercased key so the "Unassigned always last" rule holds even
+  // if a character's campaign is a case-variant of "unassigned" (grouping is
+  // case-insensitive, so the sentinel check must be too).
+  const named = [...groups.entries()].filter(([key]) => key !== "unassigned")
+    .sort(([, a], [, b]) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  const result = named.map(([, g]) => [g.name, g.items]);
+  const unassigned = groups.get("unassigned");
+  if (unassigned) result.push([unassigned.name, unassigned.items]);
+  return result;
 }
