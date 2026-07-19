@@ -21,6 +21,22 @@ The tool parses this with `parseCharacter()` in
 
 ---
 
+## Multiple files per character (leveling up)
+
+A character's first file keeps its slug (e.g. `characters/wren.md`, whatever
+level it was created at — usually 1). Leveling up doesn't edit that file — it
+writes a new sibling `characters/<baseSlug>-l<N>.md`, e.g. `characters/wren-l2.md`.
+Each file is a complete, independently valid character in this same format;
+`validate-character.mjs` and `fill-pdf.mjs` need no awareness of siblings.
+
+The app groups siblings back into one roster entry by stripping a trailing
+`-l<digits>` suffix from the slug (`wren-l2` → `wren`) — see
+[`../public/family.mjs`](../public/family.mjs). Never overwrite an existing
+lower-level sibling when leveling up. (Ceiling: a base slug that itself ends
+in `-l<digits>` would collide with this convention — not handled.)
+
+---
+
 ## Fields
 
 Only `name`, `class`, `level`, and `abilities` are strictly required; the rest
@@ -102,3 +118,40 @@ When you ask Claude to make a character, it:
 
 See a complete worked example in
 [`../characters/example-thorin.md`](../characters/example-thorin.md).
+
+---
+
+## How Claude levels up a character (deterministic workflow)
+
+When asked to level a character up (e.g. "level up Ash"), it:
+
+1. Finds the character's current highest-level file (the highest existing
+   `-lN` sibling, or the base file if none exist yet) and reads its JSON.
+2. For each level from current+1 up to the target, reads
+   [`../data/levels.json`](../data/levels.json)'s `<class>-<n>` entry for that
+   level's new `features[]`, `prof_bonus`, and (for casters) `spellcasting`.
+3. Resolves each new feature's prose via
+   [`../data/features.json`](../data/features.json) by `index` and appends it
+   to `classFeatures[]` — except the "Ability Score Improvement" and
+   subclass-unlock markers, handled below.
+4. On an Ability Score Improvement feature: applies the 2024 +2/+1, +1/+1/+1,
+   or feat choice to `abilities` (and `feats[]` if a feat is chosen) — a
+   creative choice within the rules, same as the background ASI at creation.
+5. On the class's subclass-unlock level: sets `subclass`, and appends that
+   subclass's features (gated `level <= target`) from
+   [`../data/subclasses.json`](../data/subclasses.json) to `classFeatures[]`.
+6. For casters (existing or newly gained): sets `spellcastingAbility` if not
+   already set, and adds newly available `spells[]` (a creative choice,
+   capped by the new level's `cantrips_known`/`prepared_spells` — not itself a
+   stored field).
+7. Bumps `level` to the target.
+8. Writes `characters/<baseSlug>-l<N>.md` as a new sibling file — never
+   overwrites an existing lower-level sibling.
+9. Runs `node scripts/validate-character.mjs characters/<baseSlug>-l<N>.md`
+   and fixes anything flagged.
+
+Spell slot counts and class-specific resource pools (rage uses, channel
+divinity charges, etc.) are **not stored** — like proficiency bonus, they're
+derivable from class + level, and nothing renders them today. If a display
+surface for these is added later, extend `derive()` with a `data/levels.json`
+lookup rather than adding a stored field.

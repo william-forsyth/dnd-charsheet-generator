@@ -1,6 +1,7 @@
 ---
 {
   "name": "Rook",
+  "campaign": "",
   "class": "Fighter",
   "subclass": null,
   "level": 1,
@@ -8,11 +9,29 @@
   "subspecies": null,
   "background": "Soldier",
   "alignment": "Lawful Good",
-  "abilities": { "str": 17, "dex": 14, "con": 14, "int": 8, "wis": 10, "cha": 12 },
-  "backgroundAsi": { "str": 2, "con": 1 },
+  "abilities": {
+    "str": 17,
+    "dex": 14,
+    "con": 14,
+    "int": 8,
+    "wis": 10,
+    "cha": 12
+  },
+  "backgroundAsi": {
+    "str": 2,
+    "con": 1
+  },
   "originFeat": "Savage Attacker",
-  "saveProficiencies": ["str", "con"],
-  "skillProficiencies": ["athletics", "intimidation", "perception", "survival"],
+  "saveProficiencies": [
+    "str",
+    "con"
+  ],
+  "skillProficiencies": [
+    "athletics",
+    "intimidation",
+    "perception",
+    "survival"
+  ],
   "expertise": [],
   "armor": "Chain Mail",
   "shield": true,
@@ -22,12 +41,36 @@
   "maxHpOverride": null,
   "spellcastingAbility": null,
   "attacks": [
-    { "name": "Longsword", "ability": "str", "proficient": true, "damage": "1d8 slashing (1d10 two-handed)", "mastery": "Sap" },
-    { "name": "Handaxe (thrown)", "ability": "str", "proficient": true, "damage": "1d6 slashing", "mastery": "Vex" }
+    {
+      "name": "Longsword",
+      "ability": "str",
+      "proficient": true,
+      "damage": "1d8 slashing (1d10 two-handed)",
+      "mastery": "Sap"
+    },
+    {
+      "name": "Handaxe (thrown)",
+      "ability": "str",
+      "proficient": true,
+      "damage": "1d6 slashing",
+      "mastery": "Vex"
+    }
   ],
   "spells": [],
-  "equipment": ["Chain Mail", "Shield", "Longsword", "Handaxe x2", "Explorer's Pack"],
-  "currency": { "cp": 0, "sp": 0, "ep": 0, "gp": 10, "pp": 0 },
+  "equipment": [
+    "Chain Mail",
+    "Shield",
+    "Longsword",
+    "Handaxe x2",
+    "Explorer's Pack"
+  ],
+  "currency": {
+    "cp": 0,
+    "sp": 0,
+    "ep": 0,
+    "gp": 10,
+    "pp": 0
+  },
   "personality": "Steady and reassuring; always plants himself between danger and his friends.",
   "ideals": "Nobody gets left behind. Not on my watch.",
   "bonds": "My old squad taught me everything — I owe it to them to keep training up new ones.",
@@ -46,7 +89,11 @@
   "feats": [
     "Savage Attacker (once per turn, reroll a hit's weapon damage dice and take either result)"
   ],
-  "languages": ["Common", "Dwarvish", "Giant"]
+  "languages": [
+    "Common",
+    "Dwarvish",
+    "Giant"
+  ]
 }
 ---
 

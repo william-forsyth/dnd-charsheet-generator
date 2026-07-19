@@ -1,10 +1,11 @@
 // Grimoire app: roster + live form editor + printable sheet renderer.
 import { loadSrd } from "./srd.js";
 import {
-  derive, parseCharacter, serializeCharacter, mod,
+  derive, parseCharacter, serializeCharacter, mod, spellPrimer, classFeatures, stripSuffix,
   SKILL_ABILITY, ABILITIES,
 } from "./calc.mjs";
 import { groupByCampaign } from "./campaign.mjs";
+import { groupByFamily, familyKey } from "./family.mjs";
 
 let srd = null;
 let current = null;      // character data object
@@ -12,6 +13,11 @@ let currentBody = "";    // markdown body
 let currentSlug = null;
 let dirty = false;
 let campaignNames = []; // distinct campaign names seen in the roster (for the datalist)
+let rosterFamilies = []; // roster grouped into one row per character, with sibling level files
+
+// base slug of the currently-open sheet — the roster/pip active-state is keyed off this,
+// since a level-up sibling (wren-l2) still belongs to the base family row (wren).
+const activeFamilyKey = () => familyKey(currentSlug || "");
 
 const $ = (id) => document.getElementById(id);
 const el = { editor: $("editor"), sheet: $("sheet"), roster: $("roster-list"),
@@ -43,19 +49,23 @@ function blankCharacter() {
 // ------------------------------------------------------------------ roster
 async function loadRoster() {
   const list = await (await fetch("/api/characters")).json();
-  const groups = groupByCampaign(list);
+  rosterFamilies = groupByFamily(list);
+  const groups = groupByCampaign(rosterFamilies);
   campaignNames = groups.map(([name]) => name).filter((n) => n !== "Unassigned");
   el.roster.innerHTML = groups.map(([name, items]) => `
     <details class="camp" open>
       <summary>${esc(name)} <span class="camp-count">${items.length}</span></summary>
       <div class="roster-group">${items.map((c) => `
-        <button type="button" class="roster-item${c.slug === currentSlug ? " active" : ""}" data-slug="${esc(c.slug)}">
+        <button type="button" class="roster-item${activeFamilyKey() === c.slug ? " active" : ""}" data-slug="${esc(c.slug)}">
           <div class="ri-name">${esc(c.name || c.slug)}</div>
           <div class="ri-sub">${esc([("Lv " + (c.level || "?")), c.species, c.class].filter(Boolean).join(" · "))}</div>
         </button>`).join("")}</div>
     </details>`).join("");
   el.roster.querySelectorAll(".roster-item").forEach((b) =>
-    b.onclick = () => selectCharacter(b.dataset.slug));
+    b.onclick = () => {
+      const family = rosterFamilies.find((f) => f.slug === b.dataset.slug);
+      selectCharacter(family.levels.at(-1).slug);
+    });
 }
 
 async function selectCharacter(slug) {
@@ -72,7 +82,7 @@ async function selectCharacter(slug) {
 }
 function markActive() {
   el.roster.querySelectorAll(".roster-item").forEach((b) =>
-    b.classList.toggle("active", b.dataset.slug === currentSlug));
+    b.classList.toggle("active", b.dataset.slug === activeFamilyKey()));
 }
 
 function newCharacter() {
@@ -303,7 +313,7 @@ function renderSheet() {
     .map(([l, v]) => tile(l, v)).join("");
   const hpTiles = [["Max HP", d.maxHp], ["Current", "&nbsp;"], ["Temp", "&nbsp;"]]
     .map(([l, v]) => tile(l, v)).join("");
-  const hitDiceTiles = tile("Hit Dice", d.hitDice);
+  const hitDiceTiles = tile("Hit Dice Max", d.hitDice) + tile("Hit Dice Used", "&nbsp;");
 
   const attacks = d.attacks.length ? `
     <table class="atk"><thead><tr><th>Attack</th><th>Atk</th><th>Damage</th><th>Mastery</th></tr></thead>
@@ -312,14 +322,45 @@ function renderSheet() {
 
   const spellBlock = d.spell ? `
     <div class="sub-lab">Spellcasting · ${d.spell.ability.toUpperCase()}</div>
-    <div class="tiles">${tile("Save DC", d.spell.saveDC)}${tile("Atk Bonus", d.spell.attack)}</div>
-    ${(c.spells || []).length ? `<div class="chips" style="margin-top:8px">${c.spells.map((s) => `<span class="chip">${esc(s.name || s)}</span>`).join("")}</div>` : ""}` : "";
+    <div class="tiles">${tile("Save DC", d.spell.saveDC)}${tile("Atk Bonus", d.spell.attack)}</div>` : "";
 
-  const chipBox = (label, arr) => (arr || []).length
-    ? `<section class="box"><h3>${label}</h3><div class="chips">${arr.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</div></section>` : "";
-  const equip = (c.equipment || []).length ? `<div class="prose"><ul>${c.equipment.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>` : "";
+  const chipBox = (label, arr, titlesOnly = false) => (arr || []).length
+    ? `<section class="box"><h3>${label}</h3><div class="chips">${arr.map((f) => {
+      const title = titlesOnly ? stripSuffix(f) : f;
+      return `<span class="chip" title="${esc(f)}">${esc(title)}</span>`;
+    }).join("")}</div></section>` : "";
+  const features = classFeatures(c, srd, d.level);
+  const classFeatureBox = (features) => {
+    const entries = features.map((f) => `<li>${esc(f.label)}</li>`).join("");
+    return entries ? `<section class="box"><h3>Class Features</h3><ul class="feature-titles">${entries}</ul></section>` : "";
+  };
+  const classFeatureDetails = features.some((f) => f.description) ? `<section class="box feature-details"><h3>Class Feature Details</h3>
+    <table class="feature-table"><thead><tr><th>Feature</th><th>Details</th></tr></thead><tbody>
+      ${features.filter((f) => f.description).map((f) => `<tr><th>${esc(f.label)}</th><td>${esc(f.description).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</td></tr>`).join("")}
+    </tbody></table>
+  </section>` : "";
+  const blankLines = (n) => `<div class="write-lines">${Array.from({ length: n }, () => `<div class="wl"></div>`).join("")}</div>`;
+  const equip = `<div class="prose">${(c.equipment || []).length ? `<ul>${c.equipment.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}${blankLines(3)}</div>`;
   const coin = c.currency || {};
-  const coinLine = `<div class="currency">${["pp", "gp", "ep", "sp", "cp"].map((k) => `<span><b>${coin[k] || 0}</b> ${k}</span>`).join("")}</div>`;
+  const coinLine = `<div class="currency">${["pp", "gp", "ep", "sp", "cp"].map((k) => `<span><b>${coin[k] || 0}</b> ${k}</span>`).join("")}</div>
+    <div class="gold-blank"><span>New Total</span><div class="wl"></div></div>`;
+
+  const primer = d.spell && (c.spells || []).length ? spellPrimer(c, srd) : [];
+  const spellPrimerSection = primer.length ? `<section class="box full spell-primer"><h3>Spell Sheet</h3>
+    <div class="spell-sheet-summary">${d.spell.ability.toUpperCase()} spellcasting · Save DC ${d.spell.saveDC} · Attack ${d.spell.attack}</div>
+    ${primer.map((s) => `
+      <div class="sp-entry">
+        <div class="sp-head"><b>${esc(s.name)}</b><span>${esc(s.levelLabel)}${s.school ? " · " + esc(s.school) : ""}${s.ritual ? " · Ritual" : ""}</span></div>
+        <div class="sp-meta">
+          <span><b>Casting</b>${esc(s.castingTime)}</span>
+          <span><b>Range</b>${esc(s.range)}</span>
+          <span><b>Components</b>${esc(s.components)}</span>
+          <span><b>Duration</b>${esc(s.duration)}${s.concentration ? " (C)" : ""}</span>
+          ${s.dc ? `<span><b>DC</b>${esc(s.dc)}</span>` : ""}
+        </div>
+        <div class="prose spell-effect"><b>Effect</b>${s.description.split("\n\n").map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+      </div>`).join("")}
+    </section>` : "";
 
   const rp = [["Personality", c.personality], ["Ideals", c.ideals], ["Bonds", c.bonds], ["Flaws", c.flaws]]
     .filter(([, v]) => v).map(([k, v]) => `<div class="rp"><b>${k}</b>${esc(v)}</div>`).join("");
@@ -332,13 +373,25 @@ function renderSheet() {
 
   const meta = (lab, val) => `<div class="hf"><span>${lab}</span><b>${val || "—"}</b></div>`;
 
+  const family = rosterFamilies.find((f) => f.slug === activeFamilyKey());
+  const levels = family ? family.levels : [{ level: c.level, slug: currentSlug }];
+  const pips = Array.from({ length: 20 }, (_, i) => i + 1).map((n) => {
+    const sheet = levels.find((lv) => lv.level === n);
+    if (!sheet) return `<span class="pip placeholder">${n}</span>`;
+    if (!sheet.slug) return `<span class="pip active">${n}</span>`; // unsaved character, no file to link to yet
+    return `<button type="button" class="pip${sheet.slug === currentSlug ? " active" : ""}" data-slug="${esc(sheet.slug)}">${n}</button>`;
+  }).join("");
+
   el.sheet.innerHTML = `<article class="sheet">
     <header class="sh-head">
-      <div class="sh-name-box"><span>Character Name</span><div class="sh-name">${esc(c.name || "Unnamed")}</div></div>
+      <div class="sh-title-row">
+        <div class="sh-name">${esc(c.name || "Unnamed")}</div>
+        <div class="sh-title-meta">${esc(c.species || "")} ${esc(c.class || "")}${c.subclass ? ` (${esc(c.subclass)})` : ""}</div>
+      </div>
+      <div class="sh-levels">${pips}</div>
       <div class="sh-headfields">
-        ${meta("Class &amp; Level", esc(c.class) + (c.subclass ? " (" + esc(c.subclass) + ")" : "") + " · " + d.level)}
+        ${meta("Level", d.level)}
         ${meta("Background", esc(c.background || ""))}
-        ${meta("Species", esc(c.species || ""))}
         ${meta("Alignment", esc(c.alignment || ""))}
         ${meta("Prof. Bonus", "+" + d.profBonus)}
         ${meta("Origin Feat", esc(c.originFeat || ""))}
@@ -355,21 +408,25 @@ function renderSheet() {
       <div class="sh-col">
         <section class="box"><h3>Defenses</h3><div class="tiles">${combatTiles}</div></section>
         <section class="box"><h3>Hit Points</h3><div class="tiles">${hpTiles}</div></section>
-        <section class="box"><h3>Hit Dice &amp; Death Saves</h3><div class="tiles">${hitDiceTiles}</div>${deathSaves}</section>
+        <section class="box"><h3>Hit Dice &amp; Death Saves</h3><div class="tiles t2">${hitDiceTiles}</div>${deathSaves}</section>
         <section class="box"><h3>Attacks &amp; Spellcasting</h3>${attacks}${spellBlock}</section>
         <section class="box"><h3>Equipment</h3>${equip}${coinLine}</section>
       </div>
       <div class="sh-col">
-        ${rp ? `<section class="box"><h3>Roleplay</h3><div class="rp-grid">${rp}</div></section>` : ""}
-        ${chipBox("Class Features", c.classFeatures)}
-        ${chipBox("Species Traits", c.speciesTraits)}
-        ${chipBox("Feats", c.feats)}
+        ${classFeatureBox(features)}
+        ${chipBox("Species Traits", c.speciesTraits, true)}
+        ${chipBox("Feats", c.feats, true)}
         ${chipBox("Languages", c.languages)}
       </div>
     </div>
 
+    ${classFeatureDetails}
+    ${rp ? `<section class="box feature-roleplay"><h3>Roleplay</h3><div class="rp-grid">${rp}</div></section>` : ""}
+    ${spellPrimerSection}
     ${notes}
   </article>`;
+  el.sheet.querySelectorAll(".pip[data-slug]").forEach((b) =>
+    b.onclick = () => selectCharacter(b.dataset.slug));
 }
 
 // minimal markdown -> HTML for the notes body (headings, bold/italic, lists, paragraphs)
@@ -428,10 +485,16 @@ async function init() {
   $("new-btn").onclick = newCharacter;
   $("save-btn").onclick = save;
   $("delete-btn").onclick = del;
-  $("print-btn").onclick = async () => {
+  const printMenu = $("print-menu");
+  printMenu.querySelectorAll(".print-opt").forEach((b) => b.onclick = async () => {
+    printMenu.open = false;
     if (!(await save())) return;
-    window.open(`/api/characters/${currentSlug}/pdf`, "_blank");
-  };
+    if (b.dataset.mode === "classic") { window.open(`/api/characters/${currentSlug}/pdf`, "_blank"); return; }
+    const prev = document.title;
+    document.title = `${current.name} - Character Sheet`;
+    window.addEventListener("afterprint", () => { document.title = prev; }, { once: true });
+    window.print();
+  });
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   await loadRoster();
   const first = el.roster.querySelector(".roster-item");

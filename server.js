@@ -74,7 +74,10 @@ const server = createServer(async (req, res) => {
     try {
       await execFileP(process.execPath, [join(ROOT, "scripts", "fill-pdf.mjs"), charFile]);
       const pdf = await readFile(join(ROOT, "out", slug + ".pdf"));
-      res.writeHead(200, { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${slug}.pdf"` });
+      const { data } = parseCharacter(await readFile(charFile, "utf8"));
+      const fname = `${data.name || slug} - Character Sheet.pdf`;
+      res.writeHead(200, { "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${fname.replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(fname)}` });
       return res.end(pdf);
     } catch (err) {
       return send(res, 500, "PDF fill failed:\n" + (err.stderr || err.message));

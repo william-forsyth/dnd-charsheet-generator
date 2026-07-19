@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { mod, profBonus, maxHpFromDie, armorClass, buildSrd, derive, spellSummary } from "../public/calc.mjs";
+import { mod, profBonus, maxHpFromDie, armorClass, buildSrd, derive, spellSummary, spellPrimer } from "../public/calc.mjs";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const J = (f) => JSON.parse(readFileSync(join(dir, "data", f), "utf8"));
@@ -36,11 +36,13 @@ const srd = buildSrd({
   species: J("species.json"),
   backgrounds: J("backgrounds.json"),
   feats: J("feats.json"),
+  features: J("features.json"),
   equipment: J("equipment.json"),
   spells: J("spells-2014.json"),
 });
 assert.ok(srd.classes["Fighter"], "Fighter present in vendored data");
 assert.equal(srd.classes["Fighter"].hit_die, 10);
+assert.ok(srd.features.Rogue["Sneak Attack"]?.length, "class features are indexed from vendored data");
 
 const thorin = {
   name: "Thorin", class: "Fighter", level: 3, species: "Dwarf",
@@ -101,5 +103,12 @@ assert.ok(row("Fireball", { level: 5 }).notes.length <= 24, "notes stay inside t
 // no dice, no save, no concentration -> nothing to say
 assert.equal(row("Thaumaturgy").notes, "");
 assert.equal(spellSummary(undefined), null, "unknown spell -> null, caller still prints the name");
+
+// --- spellPrimer: full-detail spell join for the print/preview primer page ---
+const primer = spellPrimer({ spells: [{ name: "Fireball" }, { name: "Thaumaturgy" }, { name: "Nonexistent Spell" }] }, srd);
+assert.equal(primer.length, 2, "unknown spell names are dropped");
+assert.equal(primer[0].name, "Thaumaturgy", "cantrips (level 0) sort before leveled spells");
+assert.equal(primer[1].name, "Fireball");
+assert.ok(primer[1].description.length > 0, "description is a non-empty joined string");
 
 console.log("calc.test: all assertions passed ✓");

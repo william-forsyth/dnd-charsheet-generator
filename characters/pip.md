@@ -5,29 +5,30 @@
   "class": "Rogue",
   "subclass": null,
   "level": 1,
-  "species": "Halfling",
+  "species": "Human",
   "subspecies": null,
-  "background": "Criminal",
+  "background": "Charlatan",
   "alignment": "Chaotic Good",
   "abilities": {
     "str": 8,
     "dex": 17,
-    "con": 13,
-    "int": 15,
+    "con": 14,
+    "int": 14,
     "wis": 10,
     "cha": 12
   },
   "backgroundAsi": {
     "dex": 2,
-    "int": 1
+    "con": 1
   },
-  "originFeat": "Alert",
+  "originFeat": "Skilled",
   "saveProficiencies": [
     "dex",
     "int"
   ],
   "skillProficiencies": [
     "acrobatics",
+    "deception",
     "insight",
     "investigation",
     "perception",
@@ -69,6 +70,8 @@
     "Shortbow",
     "Arrows x20",
     "Thieves' Tools",
+    "Disguise Kit",
+    "Forgery Kit",
     "Burglar's Pack"
   ],
   "currency": {
@@ -78,10 +81,10 @@
     "gp": 8,
     "pp": 0
   },
-  "personality": "Quick-witted and quicker-footed. Always has a joke and an exit plan.",
-  "ideals": "Nobody gets hurt if I do my job right — sneak in, sneak out.",
-  "bonds": "I owe the old bakery back home more than a few unpaid debts. Someday I'll make it right.",
-  "flaws": "Can't resist \"borrowing\" something shiny, even when it's a terrible idea.",
+  "personality": "A bouncy bundle of bones with fast hands, a faster mouth, and an excellent collection of silly disguises.",
+  "ideals": "Being different is no reason to be left out. Everyone deserves to join the adventure.",
+  "bonds": "The old bakery back home gave Pip a warm place to belong, even after Pip started rattling when they laughed.",
+  "flaws": "Can't resist \"borrowing\" something shiny, even when it is a terrible idea — especially if it would make a good costume.",
   "classFeatures": [
     "Expertise",
     "Sneak Attack",
@@ -89,26 +92,33 @@
     "Weapon Mastery"
   ],
   "speciesTraits": [
-    "Brave (advantage vs. Frightened)",
-    "Halfling Nimbleness",
-    "Luck (reroll a natural 1)",
-    "Naturally Stealthy"
+    "Skeleton (appearance only; uses Human mechanics)",
+    "Resourceful (gain Heroic Inspiration after a Long Rest)",
+    "Skillful (Stealth proficiency)",
+    "Versatile (Alert Origin feat)"
   ],
   "feats": [
+    "Skilled (proficiency with Disguise Kit, Forgery Kit, and Thieves' Tools)",
     "Alert (Proficiency Bonus to Initiative rolls; can swap Initiative with a willing ally)"
   ],
-  "languages": ["Common", "Halfling", "Thieves' Cant"]
+  "languages": [
+    "Common",
+    "Dwarvish",
+    "Thieves' Cant"
+  ]
 }
 ---
 
 # Pip
 
-A halfling with fast hands and a faster mouth, Pip left a life of petty theft
-behind (mostly) to go looking for bigger, more heroic trouble.
+A kid skeleton with fast hands and a faster mouth, Pip left a life of petty
+theft behind (mostly) to go looking for bigger, more heroic trouble. Pip's
+bones are real, but their spooky costumes and tall tales are mostly for fun.
 
 ## How to play Pip
 - On your turn: sneak up and stab with your **Shortsword**, or throw a
   **Dagger** from a distance.
 - If you have advantage on the attack (an enemy is distracted, or an ally is
   right next to it), your hit deals extra **Sneak Attack** damage — big bonus die!
-- Rolled a natural 1? Halfling **Luck** lets you reroll it once.
+- Use Pip's **Disguise Kit** and **Forgery Kit** to sell a harmless tall tale,
+  sneak past a guard, or make a new friend laugh.

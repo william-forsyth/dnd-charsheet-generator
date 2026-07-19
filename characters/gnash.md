@@ -1,6 +1,7 @@
 ---
 {
   "name": "Gnash",
+  "campaign": "",
   "class": "Barbarian",
   "subclass": null,
   "level": 1,
@@ -8,11 +9,30 @@
   "subspecies": null,
   "background": "Soldier",
   "alignment": "Chaotic Good",
-  "abilities": { "str": 16, "dex": 14, "con": 15, "int": 10, "wis": 12, "cha": 8 },
-  "backgroundAsi": { "str": 1, "dex": 1, "con": 1 },
+  "abilities": {
+    "str": 16,
+    "dex": 14,
+    "con": 15,
+    "int": 10,
+    "wis": 12,
+    "cha": 8
+  },
+  "backgroundAsi": {
+    "str": 1,
+    "dex": 1,
+    "con": 1
+  },
   "originFeat": "Savage Attacker",
-  "saveProficiencies": ["str", "con"],
-  "skillProficiencies": ["athletics", "intimidation", "perception", "survival"],
+  "saveProficiencies": [
+    "str",
+    "con"
+  ],
+  "skillProficiencies": [
+    "athletics",
+    "intimidation",
+    "perception",
+    "survival"
+  ],
   "expertise": [],
   "armor": null,
   "shield": false,
@@ -22,12 +42,34 @@
   "maxHpOverride": null,
   "spellcastingAbility": null,
   "attacks": [
-    { "name": "Greataxe", "ability": "str", "proficient": true, "damage": "1d12 slashing", "mastery": "Cleave" },
-    { "name": "Handaxe (thrown)", "ability": "str", "proficient": true, "damage": "1d6 slashing", "mastery": "Vex" }
+    {
+      "name": "Greataxe",
+      "ability": "str",
+      "proficient": true,
+      "damage": "1d12 slashing",
+      "mastery": "Cleave"
+    },
+    {
+      "name": "Handaxe (thrown)",
+      "ability": "str",
+      "proficient": true,
+      "damage": "1d6 slashing",
+      "mastery": "Vex"
+    }
   ],
   "spells": [],
-  "equipment": ["Greataxe", "Handaxe x4", "Explorer's Pack"],
-  "currency": { "cp": 0, "sp": 0, "ep": 0, "gp": 15, "pp": 0 },
+  "equipment": [
+    "Greataxe",
+    "Handaxe x4",
+    "Explorer's Pack"
+  ],
+  "currency": {
+    "cp": 0,
+    "sp": 0,
+    "ep": 0,
+    "gp": 15,
+    "pp": 0
+  },
   "personality": "Loud, friendly, and allergic to sneaking around. Loves a good fight and a bigger dinner afterward.",
   "ideals": "Hit first, hit hardest, protect the small ones.",
   "bonds": "Rook served in my old war band. Wherever he goes, I go.",
@@ -45,7 +87,11 @@
   "feats": [
     "Savage Attacker (once per turn, reroll a hit's weapon damage dice and take either result)"
   ],
-  "languages": ["Common", "Orc", "Giant"]
+  "languages": [
+    "Common",
+    "Orc",
+    "Giant"
+  ]
 }
 ---
 

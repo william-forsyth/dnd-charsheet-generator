@@ -37,7 +37,13 @@
         </div>
         <div class="toolbar-actions">
           <span id="save-state" class="save-state" role="status"></span>
-          <button id="print-btn" class="btn" type="button">Print</button>
+          <details id="print-menu" class="print-menu">
+            <summary class="btn">Print ▾</summary>
+            <div class="print-menu-list">
+              <button type="button" class="print-opt" data-mode="classic">Classic D&amp;D Sheet</button>
+              <button type="button" class="print-opt" data-mode="custom">Custom Sheet</button>
+            </div>
+          </details>
           <button id="delete-btn" class="btn btn-ghost" type="button">Delete</button>
           <button id="save-btn" class="btn btn-accent" type="button">Save</button>
         </div>

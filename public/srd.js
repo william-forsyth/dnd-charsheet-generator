@@ -5,7 +5,7 @@ import { buildSrd } from "./calc.mjs";
 const files = {
   classes: "classes.json", species: "species.json", subspecies: "subspecies.json",
   subclasses: "subclasses.json", backgrounds: "backgrounds.json", feats: "feats.json",
-  equipment: "equipment.json",
+  features: "features.json", equipment: "equipment.json", spells: "spells-2014.json",
 };
 
 let cache = null;

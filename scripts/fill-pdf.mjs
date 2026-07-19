@@ -29,6 +29,7 @@ const d = derive(ch, srd);
 
 const TEMPLATE = join(dir, "templates", "2024-dnd-character-sheet-fillable.pdf");
 const doc = await PDFDocument.load(readFileSync(TEMPLATE));
+doc.setTitle(`${ch.name} - Character Sheet`);
 const form = doc.getForm();
 
 const set = (fieldName, value) => {

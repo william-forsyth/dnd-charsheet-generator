@@ -55,11 +55,18 @@ const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
 // supplies the parsed files (browser fetches them, Node reads them from disk).
 export function buildSrd(raw) {
   const byName = (arr) => Object.fromEntries((arr || []).map((x) => [x.name, x]));
+  const features = {};
+  for (const feature of raw.features || []) {
+    const className = feature.class?.name;
+    if (!className) continue;
+    ((features[className] ||= {})[feature.name] ||= []).push(feature);
+  }
   return {
     classes: byName(raw.classes),
     species: byName(raw.species),
     backgrounds: byName(raw.backgrounds),
     feats: byName(raw.feats),
+    features,
     armor: byName((raw.equipment || []).filter((e) => e.armor_class)),
     weapons: byName((raw.equipment || []).filter((e) => e.damage)),
     spells: byName(raw.spells),
@@ -119,6 +126,46 @@ const CASTING_TIME_ABBR = { "1 action": "A", "1 bonus action": "BA", "1 reaction
 // Notes column is 92pt; 24 chars of 8pt Helvetica ≈ 88pt (measured). See NOTES_FONT_SIZE
 // in fill-pdf.mjs — the two must stay in step.
 const NOTES_MAX_CHARS = 24;
+
+// spellPrimer: ch.spells (name refs) -> full-detail SRD spell entries for the print/preview
+// "primer" page. Unlike spellSummary (lossy, PDF-column-width-bound), this keeps everything.
+export function spellPrimer(ch, srd) {
+  return (ch.spells || [])
+    .map((s) => srd.spells?.[s.name || s])
+    .filter(Boolean)
+    .map((spell) => ({
+      name: spell.name,
+      level: spell.level,
+      levelLabel: spell.level === 0 ? "Cantrip" : `Level ${spell.level}`,
+      school: spell.school?.name || "",
+      castingTime: spell.casting_time || "",
+      range: (spell.range || "").replace(/\bfeet\b/, "ft"),
+      components: [...(spell.components || []), spell.material ? `(${spell.material})` : null].filter(Boolean).join(", "),
+      duration: spell.duration || "",
+      ritual: !!spell.ritual,
+      concentration: !!spell.concentration,
+      dc: spell.dc ? `${spell.dc.dc_type.name} save` : null,
+      description: [...(spell.desc || []), ...(spell.higher_level || [])].join("\n\n"),
+    }))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+}
+
+// stripSuffix: "Sneak Attack (extra dice)" / "Fighting Style: Defense" -> bare display title.
+export const stripSuffix = (s) => String(s).replace(/\s*(?:\([^)]*\)|:.*)$/, "").trim();
+
+// classFeatures: ch.classFeatures (label strings) -> [{label, description}], resolving each
+// label's prose from SRD feature data (subclass- and level-gated). Like spellPrimer, this is
+// an SRD lookup/derivation and so lives here, not inline in the UI render.
+export function classFeatures(ch, srd, level) {
+  return (ch.classFeatures || []).map((label) => {
+    const name = stripSuffix(label);
+    const feature = (srd.features?.[ch.class]?.[name] || [])
+      .filter((f) => !f.subclass || f.subclass.name === ch.subclass)
+      .filter((f) => Number(f.level?.name.match(/\d+$/)?.[0]) <= level)
+      .at(-1);
+    return { label: name || String(label), description: feature?.description.replace(/\s+/g, " ").trim() };
+  });
+}
 
 // derive: given a character + indexed srd, return everything the sheet displays.
 // Mechanical numbers are looked up (hit die, armor) or computed here — never guessed.

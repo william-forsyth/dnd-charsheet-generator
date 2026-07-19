@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node server.js",
     "fetch-data": "node scripts/fetch-srd.mjs",
-    "test": "node scripts/calc.test.mjs && node scripts/campaign-grouping.test.mjs",
+    "test": "node scripts/calc.test.mjs && node scripts/campaign-grouping.test.mjs && node scripts/family-grouping.test.mjs",
     "validate": "node scripts/validate-character.mjs",
     "pdf-fields": "node scripts/pdf-fields.mjs",
     "fill": "node scripts/fill-pdf.mjs"
@@ -16,6 +16,7 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "playwright": "^1.61.1"
   }
 }
